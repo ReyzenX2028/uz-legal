@@ -25,7 +25,7 @@ def main() -> int:
     from sqlalchemy.orm import sessionmaker
 
     from app import config
-    from app.database import Base
+    from app.database import Base, ensure_schema_columns
     from app.services.importer import import_laws
 
     url = config.get_database_url()
@@ -43,6 +43,7 @@ def main() -> int:
         target_label = str(target)
 
     Base.metadata.create_all(engine)
+    ensure_schema_columns(engine)
     Session = sessionmaker(bind=engine, autoflush=False, autocommit=False, expire_on_commit=False)
     with Session() as session:
         report = import_laws(session)

@@ -45,6 +45,25 @@ engine = (
 SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False, expire_on_commit=False)
 
 
+def ensure_schema_columns(engine: Engine) -> None:
+    """Add columns introduced after a database was first created (idempotent).
+
+    ``CREATE TABLE`` in ``create_all`` never alters existing tables, so older
+    SQLite/PostgreSQL databases gain new columns through explicit ALTERs here.
+    """
+    from sqlalchemy import inspect, text
+
+    inspector = inspect(engine)
+    if not inspector.has_table("questions"):
+        return
+    columns = {col["name"] for col in inspector.get_columns("questions")}
+    if "difficulty" not in columns:
+        with engine.begin() as conn:
+            conn.execute(
+                text("ALTER TABLE questions ADD COLUMN difficulty VARCHAR(16) DEFAULT 'medium'")
+            )
+
+
 def get_db() -> Generator[Session, None, None]:
     db = SessionLocal()
     try:

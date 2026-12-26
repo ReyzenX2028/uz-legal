@@ -41,9 +41,18 @@ def test_all_articles_have_text_and_no_placeholders(db_session):
             assert marker not in lowered, (art.article_number, marker)
 
 
+def test_difficulty_bank_distribution(db_session):
+    """Bank of 90: 20 easy / 25 medium / 25 hard / 20 expert questions."""
+    from collections import Counter as _Counter
+
+    questions = list(db_session.scalars(select(Question)))
+    levels = _Counter(q.difficulty for q in questions)
+    assert levels == {"easy": 20, "medium": 25, "hard": 25, "expert": 20}
+
+
 def test_questions_have_valid_structure(db_session):
     questions = list(db_session.scalars(select(Question).order_by(Question.id)))
-    assert len(questions) == 30
+    assert len(questions) == 90
     codes = set()
     for q in questions:
         assert q.code not in codes
@@ -99,10 +108,10 @@ def test_question_quotes_are_exact_substrings(db_session):
 
 def test_both_laws_are_covered_by_quiz(db_session):
     questions = list(db_session.scalars(select(Question)))
-    assert sum(1 for q in questions if q.law_id == 1) == 15
-    assert sum(1 for q in questions if q.law_id == 2) == 15
+    assert sum(1 for q in questions if q.law_id == 1) == 45
+    assert sum(1 for q in questions if q.law_id == 2) == 45
     covered_articles = {q.article_id for q in questions}
-    assert len(covered_articles) >= 25
+    assert len(covered_articles) >= 60
 
 
 def test_correct_answers_are_distributed_across_letters(db_session):
@@ -112,10 +121,10 @@ def test_correct_answers_are_distributed_across_letters(db_session):
         options = _options(db_session, q.id)
         correct_index = next(i for i, o in enumerate(options) if o.is_correct)
         letters["ABCD"[correct_index]] += 1
-    assert sum(letters.values()) == 30
+    assert sum(letters.values()) == 90
     for letter in "ABCD":
-        assert letters[letter] >= 5, (letter, dict(letters))
-        assert letters[letter] <= 10, (letter, dict(letters))
+        assert letters[letter] >= 18, (letter, dict(letters))
+        assert letters[letter] <= 27, (letter, dict(letters))
 
 
 def test_no_foreign_legislation_in_quiz(db_session):

@@ -272,7 +272,7 @@ export const uz: Dict = {
     viewResult: "Natijani ko‘rish",
     lastResult: "Oxirgi o‘yin: {max} tadan {score} ta ({percent}%)",
     inProgress: "O‘yin to‘xtatilgan: {total} ta savoldan {answered} tasiga javob berildi",
-    startGameHint: "30 ta karta · har bir qonundan 15 ta savol · norma iqtibosli tahlil",
+    startGameHint: "30 ta karta · yengildan ekspertgacha · norma iqtibosli tahlil",
     topics: {
       understanding: "Mazmunni tushunish",
       powers: "Vakolatlar va majburiyatlar",
@@ -285,7 +285,7 @@ export const uz: Dict = {
     rules: [
       {
         title: "Kartani tanlang",
-        text: "Maydonda 30 ta karta bor. Ularni istalgan tartibda ochish mumkin.",
+        text: "Maydonda to‘rt murakkablik bosqichidagi 30 ta karta bor. Avval yengil kartalar ochiladi, keyingi bosqichlar — avvalgilar tugagach.",
       },
       {
         title: "To‘rtta variantdan birini tanlang",
@@ -304,15 +304,15 @@ export const uz: Dict = {
         text: "Natijalar brauzerda saqlanadi: o‘yinni sahifani yangilagandan keyin ham davom ettirish mumkin.",
       },
     ],
-    lawsTitle: "Ikki qonun — har biridan 15 ta savol",
+    lawsTitle: "Ikki qonun — bankda har biridan 45 ta savol",
     lawsSubtitle:
       "Savollar normalar mazmunini tekshiradi: vakolatlar, talablar, shartlar va amaliy vaziyatlar. Savol va variantlarda modda raqamlari ko‘rsatilmaydi — ular faqat tahlilda paydo bo‘ladi.",
     law1Title: "Sudlar to‘g‘risida",
     law1Text:
-      "Sud tizimi, sudyalar mustaqilligi, Oliy sud vakolatlari, nomzodlarga talablar va vakolat muddatlari haqida 15 ta savol.",
+      "Sud tizimi, sudyalar mustaqilligi, Oliy sud vakolatlari, nomzodlarga talablar va vakolat muddatlari haqida 45 ta savol.",
     law2Title: "Oliy sudyalar kengashi to‘g‘risida",
     law2Text:
-      "Kengash tarkibi va tamoyillari, vazifalari, ovoz berish tartibi, nomzodlarga talablar va Kengash a’zolari kafolatlari haqida 15 ta savol.",
+      "Kengash tarkibi va tamoyillari, vazifalari, ovoz berish tartibi, nomzodlarga talablar va Kengash a’zolari kafolatlari haqida 45 ta savol.",
     lawOpen: "Qonunni ochish",
     historyTitle: "Topshirishlar tarixi",
     historyEmpty:
@@ -328,7 +328,7 @@ export const uz: Dict = {
     fieldKicker: "O‘yin maydoni",
     fieldTitle: "30 ta karta",
     fieldSubtitle:
-      "Istalgan kartani tanlang. Javobdan so‘ng norma iqtibosi bilan tahlil ochiladi.",
+      "Kartalar yengildan ekspertgacha bosqichlar bo‘yicha joylashgan. Mavjud kartalarni oching — javobdan so‘ng norma iqtibosi bilan tahlil chiqadi.",
     restart: "Yangi o‘yin",
     restartConfirmTitle: "O‘yinni boshidan boshlaysizmi?",
     restartConfirmText:
@@ -343,6 +343,15 @@ export const uz: Dict = {
     progressLeft: "Qolgan",
     progressPercent: "O‘tilgan",
     progressOf: "{total} tadan {answered} ta",
+    levelEasy: "Yengil",
+    levelMedium: "O‘rta",
+    levelHard: "Murakkab",
+    levelExpert: "Ekspert",
+    levelCurrent: "Joriy bosqich: {level}",
+    stageProgress: "{total} tadan {done} ta",
+    stageLocked: "Yopiq",
+    levelUpTitle: "Yangi murakkablik bosqichi",
+    levelUpText: "{level} · {from}–{to}-savollar",
     legendTitle: "Kartalar belgilari",
     stateNew: "Ochilmagan",
     stateSelected: "Tanlangan",

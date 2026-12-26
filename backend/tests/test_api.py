@@ -174,12 +174,12 @@ def test_stats_initial_and_after_activity(client):
     assert stats["law_count"] == 2
     assert stats["chapter_count"] == 16
     assert stats["article_count"] == 111
-    assert stats["question_count"] == 30
+    assert stats["question_count"] == 90
     assert stats["completed_tests"] == 0
     assert stats["search_count"] == 0
     by_slug = {law["slug"]: law for law in stats["laws"]}
-    assert by_slug["o-sudah"]["question_count"] == 15
-    assert by_slug["o-vss"]["question_count"] == 15
+    assert by_slug["o-sudah"]["question_count"] == 45
+    assert by_slug["o-vss"]["question_count"] == 45
 
     client.get("/api/search", params={"q": "независимость судей"})
     client.post("/api/assistant/ask", json={"question": "Кто осуществляет правосудие?"})

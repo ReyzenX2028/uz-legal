@@ -141,6 +141,7 @@ class Question(Base):
     explanation: Mapped[str] = mapped_column(Text)
     question_type: Mapped[str] = mapped_column(String(16), default="single")
     topic: Mapped[str] = mapped_column(String(64), default="Понимание содержания")
+    difficulty: Mapped[str] = mapped_column(String(16), default="medium", index=True)
     source_quote: Mapped[str] = mapped_column(Text)
     order_index: Mapped[int] = mapped_column(Integer, default=0)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)

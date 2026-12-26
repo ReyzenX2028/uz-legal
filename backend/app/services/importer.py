@@ -25,7 +25,7 @@ from ..models import (
     QuestionOption,
     TestAnswer,
 )
-from ..seed.questions import QUESTION_SEEDS
+from ..seed.questions import DIFFICULTIES, QUESTION_SEEDS
 
 # --------------------------------------------------------------------- parsing
 PAGE_RE = re.compile(r"^===== PAGE \d+ =====$")
@@ -615,6 +615,12 @@ def _validate_question_seed(seed: dict, code: str) -> list[dict]:
             raise ImportValidationError(
                 f"Вопрос {code}: для неверного варианта {text!r} не указано объяснение"
             )
+    difficulty = str(seed.get("difficulty", "")).strip()
+    if difficulty not in DIFFICULTIES:
+        raise ImportValidationError(
+            f"Вопрос {code}: уровень сложности должен быть одним из {DIFFICULTIES}, "
+            f"а не {difficulty!r}"
+        )
     prompt = str(seed.get("prompt", "")).strip()
     if len(prompt) < 15:
         raise ImportValidationError(f"Вопрос {code}: слишком короткая формулировка вопроса")
@@ -664,6 +670,7 @@ def _sync_questions(session: Session, law: Law, seeds: list[dict]) -> dict:
         question.explanation = seed["explanation"].strip()
         question.question_type = "single"
         question.topic = seed.get("topic") or "Понимание содержания"
+        question.difficulty = str(seed.get("difficulty") or "medium")
         question.source_quote = quote
         question.order_index = order_index
         question.is_active = True

@@ -38,16 +38,16 @@ def _all_correct_answers(client, db_session) -> list[dict]:
 # ------------------------------------------------------------------ overview
 def test_overview(client):
     data = client.get("/api/tests").json()
-    assert data["total_questions"] == 30
+    assert data["total_questions"] == 90
     assert data["game_question_count"] == 30
     assert len(data["laws"]) == 2
     courts, council = data["laws"]
-    assert courts["law_slug"] == "o-sudah" and courts["question_count"] == 15
-    assert council["law_slug"] == "o-vss" and council["question_count"] == 15
-    assert courts["single_count"] == 15 and courts["multiple_count"] == 0
-    assert council["single_count"] == 15 and council["multiple_count"] == 0
-    assert courts["available_counts"] == [5, 10, 15]
-    assert council["available_counts"] == [5, 10, 15]
+    assert courts["law_slug"] == "o-sudah" and courts["question_count"] == 45
+    assert council["law_slug"] == "o-vss" and council["question_count"] == 45
+    assert courts["single_count"] == 45 and courts["multiple_count"] == 0
+    assert council["single_count"] == 45 and council["multiple_count"] == 0
+    assert courts["available_counts"] == [5, 10, 45]
+    assert council["available_counts"] == [5, 10, 45]
 
 
 def test_game_overview_does_not_leak_answers(client):
@@ -58,7 +58,7 @@ def test_game_overview_does_not_leak_answers(client):
     assert [q["number"] for q in questions] == list(range(1, 31))
     assert len({q["id"] for q in questions}) == 30
     for q in questions:
-        assert set(q) == {"id", "number", "prompt", "topic", "options"}
+        assert set(q) == {"id", "number", "prompt", "topic", "difficulty", "options"}
         assert q["topic"]
         assert len(q["options"]) == 4
         assert [o["label"] for o in q["options"]] == ["A", "B", "C", "D"]
@@ -68,6 +68,24 @@ def test_game_overview_does_not_leak_answers(client):
             assert not ARTICLE_REF_RE.search(o["text"]), o["text"]
         assert not ARTICLE_REF_RE.search(q["prompt"]), q["prompt"]
         assert "is_correct" not in str(q)
+
+
+def test_game_deck_follows_difficulty_ladder(client, db_session):
+    """Session order: 5 easy, 7 medium, 10 hard, 8 expert — never shuffled."""
+    questions = _game(client)
+    levels = [q["difficulty"] for q in questions]
+    assert levels[:5] == ["easy"] * 5
+    assert levels[5:12] == ["medium"] * 7
+    assert levels[12:22] == ["hard"] * 10
+    assert levels[22:] == ["expert"] * 8
+
+    # Completing the game rotates the deck: the next session draws fresh cards.
+    first_deck = {q["id"] for q in questions}
+    answers = _all_correct_answers(client, db_session)
+    r = client.post("/api/tests/game/complete", json={"answers": answers})
+    assert r.status_code == 200, r.text
+    second_deck = {q["id"] for q in _game(client)}
+    assert first_deck.isdisjoint(second_deck)
 
 
 # --------------------------------------------------------------- check answer
@@ -191,7 +209,7 @@ def test_complete_game_full_correct(client, db_session):
 
     stats = client.get("/api/stats").json()
     assert stats["completed_tests"] == 1
-    assert stats["question_count"] == 30
+    assert stats["question_count"] == 90
 
 
 def test_complete_game_with_wrong_and_revealed(client, db_session):
@@ -286,7 +304,7 @@ def test_start_does_not_leak_answers(client):
     assert data["question_count"] == 5
     assert len(data["questions"]) == 5
     assert len({q["id"] for q in data["questions"]}) == 5
-    allowed = {"id", "prompt", "question_type", "options"}
+    allowed = {"id", "prompt", "topic", "difficulty", "question_type", "options"}
     for q in data["questions"]:
         assert set(q) == allowed
         for o in q["options"]:
@@ -412,9 +430,9 @@ def test_invalid_start_requests(client):
     assert r.status_code == 404
     assert r.json()["detail"] == "Закон не найден."
 
-    r = client.post("/api/tests/start", json={"law_id": 1, "question_count": 16})
+    r = client.post("/api/tests/start", json={"law_id": 1, "question_count": 46})
     assert r.status_code == 400
-    assert "доступно только 15 вопросов" in r.json()["detail"]
+    assert "доступно только 45 вопросов" in r.json()["detail"]
 
     for payload in (
         {"law_id": 1, "question_count": 0},

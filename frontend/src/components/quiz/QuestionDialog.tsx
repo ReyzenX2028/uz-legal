@@ -6,6 +6,7 @@ import {
   BookOpen,
   CheckCircle2,
   CircleDot,
+  Gauge,
   Lightbulb,
   Loader2,
   Quote,
@@ -15,6 +16,11 @@ import {
 import { useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import type { GameOption } from "../../api/types";
+import {
+  LEVEL_BADGE_STYLES,
+  LEVEL_KEY,
+  questionDifficulty,
+} from "../../utils/difficulty";
 import { useLanguage } from "../../context/LanguageContext";
 
 /** Everything shown after an answer: explanation, wrong-option feedback and source. */
@@ -40,6 +46,7 @@ export interface DialogQuestion {
   number: number;
   prompt: string;
   topic: string;
+  difficulty?: string;
   options: GameOption[];
 }
 
@@ -239,6 +246,17 @@ export function QuestionDialog({
                     : question.topic}
                 </span>
               ) : null}
+              {(() => {
+                const level = questionDifficulty(question);
+                return (
+                  <span
+                    className={`badge inline-flex items-center gap-1 border ${LEVEL_BADGE_STYLES[level]}`}
+                  >
+                    <Gauge size={12} aria-hidden="true" />
+                    {t(LEVEL_KEY[level])}
+                  </span>
+                );
+              })()}
             </div>
             <h2
               id={titleId}

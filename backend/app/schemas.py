@@ -247,6 +247,7 @@ class GameQuestion(BaseModel):
     number: int
     prompt: str
     topic: str
+    difficulty: str = "medium"
     options: list[GameOption]
 
 
@@ -262,6 +263,7 @@ class TestCheckRequest(BaseModel):
 
 class TestCheckResponse(BaseModel):
     question_id: int
+    difficulty: str = "medium"
     selected_option_id: int | None
     correct_option_id: int
     is_correct: bool | None
@@ -310,6 +312,8 @@ class TestOptionPublic(BaseModel):
 class TestQuestionPublic(BaseModel):
     id: int
     prompt: str
+    topic: str = ""
+    difficulty: str = "medium"
     question_type: Literal["single", "multiple"]
     options: list[TestOptionPublic]
 
@@ -364,6 +368,7 @@ class TestQuestionResult(BaseModel):
     prompt: str
     question_type: Literal["single", "multiple"]
     topic: str
+    difficulty: str = "medium"
     is_correct: bool
     revealed: bool = False
     options: list[TestOptionResult]

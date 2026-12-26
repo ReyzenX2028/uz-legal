@@ -25,6 +25,13 @@ from ..models import (
 )
 
 OPTION_LABELS = ("A", "B", "C", "D")
+
+# Difficulty ladder of one game session: 5 easy, 7 medium, 10 hard, 8 expert.
+DIFFICULTY_ORDER = ("easy", "medium", "hard", "expert")
+SESSION_COMPOSITION = (("easy", 5), ("medium", 7), ("hard", 10), ("expert", 8))
+GAME_SESSION_SIZE = sum(count for _, count in SESSION_COMPOSITION)
+DIFFICULTY_RANK = {level: rank for rank, level in enumerate(DIFFICULTY_ORDER)}
+
 GAME_LAW_TITLE = "О судах и О Высшем судейском совете Республики Узбекистан"
 GAME_LAW_SHORT = "О судах · О ВСС"
 
@@ -95,28 +102,70 @@ def tests_overview(db: Session) -> dict:
     return {
         "laws": overview,
         "total_questions": total_questions,
-        "game_question_count": total_questions,
+        "game_question_count": GAME_SESSION_SIZE,
     }
 
 
 # ------------------------------------------------------------------ game API
-def game_overview(db: Session) -> dict:
-    """Return the deck of cards. Correct answers and article references are not leaked."""
+def _difficulty_of(question: Question) -> str:
+    level = str(getattr(question, "difficulty", "") or "medium")
+    return level if level in DIFFICULTY_RANK else "medium"
+
+
+def _game_deck(db: Session) -> list[Question]:
+    """Build the 30-card session deck ordered easy -> expert.
+
+    Selection rotates through each difficulty pool by the number of already
+    completed game sessions, so consecutive games mostly draw fresh questions
+    (no repetition of the previous deck) while repeated reads of the same
+    not-yet-completed game stay stable.
+    """
     questions = _active_questions(db)
+    completed_games = int(
+        db.scalar(
+            select(func.count(TestSession.id)).where(
+                TestSession.law_id.is_(None), TestSession.status == "completed"
+            )
+        )
+        or 0
+    )
+    deck: list[Question] = []
+    used: set[int] = set()
+    for level, count in SESSION_COMPOSITION:
+        pool = [q for q in questions if _difficulty_of(q) == level]
+        if not pool:
+            continue
+        start = (completed_games * count) % len(pool)
+        picked = [pool[(start + i) % len(pool)] for i in range(min(count, len(pool)))]
+        deck.extend(picked)
+        used.update(q.id for q in picked)
+    if len(deck) < GAME_SESSION_SIZE:
+        leftovers = sorted(
+            (q for q in questions if q.id not in used),
+            key=lambda q: (DIFFICULTY_RANK[_difficulty_of(q)], q.order_index, q.id),
+        )
+        deck.extend(leftovers[: GAME_SESSION_SIZE - len(deck)])
+    return deck[:GAME_SESSION_SIZE]
+
+
+def game_overview(db: Session) -> dict:
+    """Return the ordered 30-card deck. Correct answers are not leaked."""
+    deck = _game_deck(db)
     return {
-        "total": len(questions),
+        "total": len(deck),
         "questions": [
             {
                 "id": q.id,
                 "number": index,
                 "prompt": q.prompt,
                 "topic": q.topic,
+                "difficulty": _difficulty_of(q),
                 "options": [
                     {"id": o.id, "label": _label(idx), "text": o.text}
                     for idx, o in enumerate(q.options)
                 ],
             }
-            for index, q in enumerate(questions, start=1)
+            for index, q in enumerate(deck, start=1)
         ],
     }
 
@@ -140,6 +189,7 @@ def _check_payload(question: Question, selected_id: int | None) -> dict:
     law = article.law
     return {
         "question_id": question.id,
+        "difficulty": _difficulty_of(question),
         "selected_option_id": selected.id if selected is not None else None,
         "correct_option_id": correct.id,
         "is_correct": is_correct,
@@ -191,6 +241,7 @@ def _result_question(
         "prompt": question.prompt,
         "question_type": question.question_type,
         "topic": question.topic,
+        "difficulty": _difficulty_of(question),
         "is_correct": is_correct,
         "revealed": revealed,
         "options": [
@@ -275,16 +326,29 @@ def complete_game(db: Session, answers: list[dict]) -> dict:
         if qid not in by_id:
             raise QuizError(f"Вопрос {qid} не относится к игре.", 400)
         answer_map[qid] = item
-    if len(answer_map) != len(by_id):
+    if len(answer_map) != GAME_SESSION_SIZE:
         raise QuizError(
             "Для завершения игры нужно ответить на все вопросы или открыть правильные ответы.",
             400,
         )
+    composition = {level: 0 for level in DIFFICULTY_ORDER}
+    for qid in answer_map:
+        composition[_difficulty_of(by_id[qid])] += 1
+    if composition != dict(SESSION_COMPOSITION):
+        raise QuizError(
+            "Игровая сессия должна состоять из 5 лёгких, 7 средних, 10 сложных "
+            "и 8 экспертных вопросов.",
+            400,
+        )
+    deck = sorted(
+        (by_id[qid] for qid in answer_map),
+        key=lambda q: (DIFFICULTY_RANK[_difficulty_of(q)], q.order_index, q.id),
+    )
 
     now = utcnow()
     score = 0
     answer_rows: list[TestAnswer] = []
-    for question in questions:
+    for question in deck:
         item = answer_map[question.id]
         option_id = item.get("option_id")
         revealed = bool(item.get("revealed"))
@@ -317,11 +381,11 @@ def complete_game(db: Session, answers: list[dict]) -> dict:
 
     session = TestSession(
         law_id=None,
-        question_ids=[q.id for q in questions],
-        question_count=len(questions),
+        question_ids=[q.id for q in deck],
+        question_count=len(deck),
         status="completed",
         score=score,
-        max_score=len(questions),
+        max_score=len(deck),
         started_at=now,
         completed_at=now,
     )
@@ -386,6 +450,8 @@ def start_test(db: Session, law_id: int, question_count: int) -> dict:
             {
                 "id": q.id,
                 "prompt": q.prompt,
+                "topic": q.topic,
+                "difficulty": _difficulty_of(q),
                 "question_type": q.question_type,
                 "options": [{"id": o.id, "text": o.text} for o in q.options],
             }

@@ -10,8 +10,10 @@ import {
   ChevronRight,
   CircleDot,
   Clock,
+  Gauge,
   GraduationCap,
   History,
+  Lock,
   Landmark,
   LayoutGrid,
   Lightbulb,
@@ -60,6 +62,14 @@ import {
   summarizeProgress,
   writeProgress,
 } from "../utils/quizProgress";
+import {
+  LEVEL_BADGE_STYLES,
+  LEVEL_KEY,
+  SESSION_STAGES,
+  questionDifficulty,
+  stageIndexOf,
+  type Difficulty,
+} from "../utils/difficulty";
 
 type Screen = "overview" | "game" | "result" | "history";
 type Busy = "check" | "reveal" | null;
@@ -132,6 +142,29 @@ function pad(number: number): string {
   return String(number).padStart(2, "0");
 }
 
+interface StageGroup {
+  stage: (typeof SESSION_STAGES)[number];
+  questions: GameQuestion[];
+}
+
+function stageGroupsOf(questions: GameQuestion[]): StageGroup[] {
+  return SESSION_STAGES.map((stage) => ({
+    stage,
+    questions: questions.filter((q) => questionDifficulty(q) === stage.level),
+  })).filter((group) => group.questions.length > 0);
+}
+
+/** Index of the first unfinished stage; groups.length when everything is answered. */
+function currentStageIndexOf(
+  groups: StageGroup[],
+  progress: StoredProgress | null,
+): number {
+  const index = groups.findIndex(
+    (group) => !group.questions.every((q) => Boolean(progress?.results[q.id])),
+  );
+  return index === -1 ? groups.length : index;
+}
+
 function StateIcon({ state, size = 14 }: { state: CardState; size?: number }) {
   if (state === "selected") return <CircleDot size={size} aria-hidden="true" />;
   if (state === "correct") return <CheckCircle2 size={size} aria-hidden="true" />;
@@ -169,6 +202,7 @@ function dialogQuestionFromResult(q: TestQuestionResult): DialogQuestion {
     number: q.number,
     prompt: q.prompt,
     topic: q.topic,
+    difficulty: q.difficulty,
     options: q.options.map((o) => ({ id: o.id, label: o.label, text: o.text })),
   };
 }
@@ -620,6 +654,11 @@ function GameField({ questions, progress, summary, onOpen, onRestart }: GameFiel
     { label: t("quiz.progressPercent"), value: `${summary.percent}%`, className: "text-info" },
   ];
 
+  const stageGroups = stageGroupsOf(questions);
+  const currentStage = currentStageIndexOf(stageGroups, progress);
+  const currentLevel: Difficulty =
+    SESSION_STAGES[Math.min(currentStage, SESSION_STAGES.length - 1)].level;
+
   return (
     <div className="space-y-5 sm:space-y-6">
       {/* Header */}
@@ -653,8 +692,16 @@ function GameField({ questions, progress, summary, onOpen, onRestart }: GameFiel
               <Target size={18} className="text-gold" />
               {t("quiz.progressTitle")}
             </h2>
-            <span className="text-sm font-semibold text-muted">
-              {t("quiz.progressOf", { answered: summary.answered, total: summary.total })}
+            <span className="flex flex-wrap items-center gap-2">
+              <span
+                className={`badge inline-flex items-center gap-1 border ${LEVEL_BADGE_STYLES[currentLevel]}`}
+              >
+                <Gauge size={12} aria-hidden="true" />
+                {t("quiz.levelCurrent", { level: t(LEVEL_KEY[currentLevel]) })}
+              </span>
+              <span className="text-sm font-semibold text-muted">
+                {t("quiz.progressOf", { answered: summary.answered, total: summary.total })}
+              </span>
             </span>
           </div>
           <div
@@ -709,40 +756,94 @@ function GameField({ questions, progress, summary, onOpen, onRestart }: GameFiel
         ))}
       </div>
 
-      {/* 30 cards, 5 × 6 on desktop */}
-      <div
-        role="group"
-        aria-label={t("quiz.gridLabel")}
-        className="grid grid-cols-3 gap-2.5 sm:grid-cols-5 sm:gap-3"
-      >
-        {questions.map((question) => {
-          const state = cardState(question.id, progress);
+      {/* 30 cards in four difficulty stages: easy -> medium -> hard -> expert */}
+      <div className="space-y-7">
+        {stageGroups.map((group, groupIndex) => {
+          const locked = groupIndex > currentStage;
+          const doneCount = group.questions.filter((q) => progress?.results[q.id]).length;
+          const level = group.stage.level;
           return (
-            <button
-              key={question.id}
-              type="button"
-              onClick={() => onOpen(question.id)}
-              aria-label={t("quiz.cardAria", {
-                n: question.number,
-                state: t(`quiz.${STATE_KEY[state]}`),
-              })}
-              className={[
-                "group relative flex min-h-[96px] flex-col items-center justify-center gap-1.5 rounded-2xl border p-2 text-center shadow-card transition duration-200 hover:-translate-y-0.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-gold/70 focus-visible:ring-offset-2 focus-visible:ring-offset-bg sm:min-h-[112px] sm:p-3",
-                CARD_STYLES[state],
-              ].join(" ")}
-            >
-              <span
-                className={`font-display text-[26px] font-extrabold leading-none sm:text-3xl ${CARD_NUMBER_STYLES[state]}`}
+            <section key={level} aria-label={t(LEVEL_KEY[level])}>
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span
+                    className={`badge inline-flex items-center gap-1 border ${LEVEL_BADGE_STYLES[level]}`}
+                  >
+                    <Gauge size={12} aria-hidden="true" />
+                    {t(LEVEL_KEY[level])}
+                  </span>
+                  <span className="text-xs font-semibold text-muted">
+                    {t("quiz.levelUpText", {
+                      level: t(LEVEL_KEY[level]),
+                      from: group.stage.from,
+                      to: group.stage.to,
+                    })}
+                  </span>
+                </div>
+                <span className="text-xs font-semibold text-muted">
+                  {t("quiz.stageProgress", {
+                    done: doneCount,
+                    total: group.questions.length,
+                  })}
+                </span>
+              </div>
+              <div
+                role="group"
+                aria-label={t("quiz.gridLabel")}
+                className="grid grid-cols-3 gap-2.5 sm:grid-cols-5 sm:gap-3"
               >
-                {pad(question.number)}
-              </span>
-              <span
-                className={`inline-flex items-center gap-1 text-[10px] font-semibold leading-tight sm:text-[11px] ${CARD_LABEL_STYLES[state]}`}
-              >
-                <StateIcon state={state} size={12} />
-                {t(`quiz.${STATE_KEY[state]}`)}
-              </span>
-            </button>
+                {group.questions.map((question) => {
+                  const state = cardState(question.id, progress);
+                  return (
+                    <button
+                      key={question.id}
+                      type="button"
+                      disabled={locked}
+                      onClick={() => onOpen(question.id)}
+                      aria-label={
+                        locked
+                          ? t("quiz.cardAria", {
+                              n: question.number,
+                              state: t("quiz.stageLocked"),
+                            })
+                          : t("quiz.cardAria", {
+                              n: question.number,
+                              state: t(`quiz.${STATE_KEY[state]}`),
+                            })
+                      }
+                      className={[
+                        "group relative flex min-h-[96px] flex-col items-center justify-center gap-1.5 rounded-2xl border p-2 text-center shadow-card transition duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-gold/70 focus-visible:ring-offset-2 focus-visible:ring-offset-bg sm:min-h-[112px] sm:p-3",
+                        locked
+                          ? "cursor-not-allowed border-line bg-surface-2/40 opacity-60"
+                          : "hover:-translate-y-0.5",
+                        CARD_STYLES[state],
+                      ].join(" ")}
+                    >
+                      <span
+                        className={`font-display text-[26px] font-extrabold leading-none sm:text-3xl ${CARD_NUMBER_STYLES[state]}`}
+                      >
+                        {pad(question.number)}
+                      </span>
+                      <span
+                        className={`inline-flex items-center gap-1 text-[10px] font-semibold leading-tight sm:text-[11px] ${locked ? "text-faint" : CARD_LABEL_STYLES[state]}`}
+                      >
+                        {locked ? (
+                          <>
+                            <Lock size={12} aria-hidden="true" />
+                            {t("quiz.stageLocked")}
+                          </>
+                        ) : (
+                          <>
+                            <StateIcon state={state} size={12} />
+                            {t(`quiz.${STATE_KEY[state]}`)}
+                          </>
+                        )}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
           );
         })}
       </div>
@@ -925,6 +1026,12 @@ function ResultView({ result, mode, onRestart, onBack, onOpenQuestion }: ResultV
                     <span className={`inline-flex items-center gap-1 font-bold ${CARD_LABEL_STYLES[state]}`}>
                       <StateIcon state={state} size={12} />
                       {label}
+                    </span>
+                    <span
+                      className={`badge inline-flex items-center gap-1 border ${LEVEL_BADGE_STYLES[questionDifficulty(q)]}`}
+                    >
+                      <Gauge size={11} aria-hidden="true" />
+                      {t(LEVEL_KEY[questionDifficulty(q)])}
                     </span>
                     <span className="text-faint">·</span>
                     <span className="text-faint">
@@ -1152,11 +1259,24 @@ export function QuizPage() {
 
   /* ------------------------------------------------------------ dialog flow */
 
-  const openQuestion = useCallback((questionId: number) => {
-    setDialogError(null);
-    setBusy(null);
-    setActiveId(questionId);
-  }, []);
+  const openQuestion = useCallback(
+    (questionId: number) => {
+      const deck = gameRef.current?.questions ?? [];
+      const question = deck.find((q) => q.id === questionId);
+      if (question) {
+        const groups = stageGroupsOf(deck);
+        const current = currentStageIndexOf(groups, progressRef.current);
+        if (stageIndexOf(questionDifficulty(question)) > current) {
+          toast(tRef.current("quiz.stageLocked"), "info");
+          return;
+        }
+      }
+      setDialogError(null);
+      setBusy(null);
+      setActiveId(questionId);
+    },
+    [toast],
+  );
 
   const closeDialog = useCallback(() => {
     setActiveId(null);
@@ -1307,6 +1427,26 @@ export function QuizPage() {
     () => summarizeProgress(progress, game?.total),
     [progress, game],
   );
+
+  /* Stage transition banner: shown when a difficulty stage is completed. */
+  const [stageBanner, setStageBanner] = useState<Difficulty | null>(null);
+  const prevStageRef = useRef(0);
+
+  useEffect(() => {
+    if (screen !== "game" || !game || !progress) return;
+    const groups = stageGroupsOf(game.questions);
+    const index = currentStageIndexOf(groups, progress);
+    if (index > prevStageRef.current && index < groups.length) {
+      setStageBanner(groups[index].stage.level);
+    }
+    prevStageRef.current = index;
+  }, [screen, game, progress]);
+
+  useEffect(() => {
+    if (!stageBanner) return;
+    const timer = window.setTimeout(() => setStageBanner(null), 2600);
+    return () => window.clearTimeout(timer);
+  }, [stageBanner]);
 
   /* ---------------------------------------------------------------- render */
 
@@ -1517,6 +1657,44 @@ export function QuizPage() {
           onOpenHistory={(item) => void openHistoryItem(item)}
         />
       ) : null}
+
+      <AnimatePresence>
+        {stageBanner && screen === "game" ? (
+          <motion.div
+            key={stageBanner}
+            className="pointer-events-none fixed inset-0 z-[75] flex items-center justify-center p-4"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+          >
+            <motion.div
+              className="card flex flex-col items-center gap-1.5 px-8 py-6 text-center shadow-card-hover"
+              initial={{ scale: 0.85, y: 16 }}
+              animate={{ scale: 1, y: 0 }}
+              exit={{ scale: 0.92, y: -8 }}
+              transition={{ type: "spring", stiffness: 260, damping: 22 }}
+            >
+              <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gold-soft text-gold">
+                <Gauge size={22} aria-hidden="true" />
+              </span>
+              <p className="kicker mt-1">{t("quiz.levelUpTitle")}</p>
+              <p
+                className={`font-display text-3xl font-extrabold ${LEVEL_BADGE_STYLES[stageBanner].split(" ").pop()}`}
+              >
+                {t(LEVEL_KEY[stageBanner])}
+              </p>
+              <p className="text-sm font-semibold text-muted">
+                {t("quiz.levelUpText", {
+                  level: t(LEVEL_KEY[stageBanner]),
+                  from: SESSION_STAGES[stageIndexOf(stageBanner)].from,
+                  to: SESSION_STAGES[stageIndexOf(stageBanner)].to,
+                })}
+              </p>
+            </motion.div>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
 
       <AnimatePresence>{dialogNode}</AnimatePresence>
 

@@ -54,9 +54,9 @@ def test_corpus_counts(db_session):
     assert db_session.scalar(select(func.count(Law.id))) == 2
     assert db_session.scalar(select(func.count(Chapter.id))) == 16
     assert db_session.scalar(select(func.count(Article.id))) == 111
-    assert db_session.scalar(select(func.count(Question.id))) == 30
+    assert db_session.scalar(select(func.count(Question.id))) == 90
     assert db_session.scalar(select(func.count(ArticleVersion.id))) == 111
-    assert db_session.scalar(select(func.count(QuestionOption.id))) == 120
+    assert db_session.scalar(select(func.count(QuestionOption.id))) == 360
 
 
 def test_law_metadata(db_session):
@@ -167,7 +167,7 @@ def test_import_is_idempotent(db_session, extracted_dir):
         assert law_report["articles_updated"] == 0
         assert law_report["versions_added"] == 0
     assert report["questions"]["created"] == 0
-    assert report["questions"]["updated"] == 30
+    assert report["questions"]["updated"] == 90
     assert report["questions"]["deleted"] == 0
     assert report["questions"]["deactivated"] == 0
     after = {
@@ -247,6 +247,6 @@ def test_import_removes_stale_questions(db_session, extracted_dir):
 
     report = import_laws(db_session, extracted_dir)
     assert report["questions"]["deleted"] == 1
-    assert db_session.scalar(select(func.count(Question.id))) == 30
-    assert db_session.scalar(select(func.count(QuestionOption.id))) == 120
+    assert db_session.scalar(select(func.count(Question.id))) == 90
+    assert db_session.scalar(select(func.count(QuestionOption.id))) == 360
     assert db_session.scalar(select(Question).where(Question.code == "courts-old-99")) is None
