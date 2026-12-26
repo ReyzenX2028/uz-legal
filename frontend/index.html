@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="ru" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="UZ LEGAL — локальная справочно-правовая система по законам Республики Узбекистан «О судах» (ЗРУ-703) и «О Высшем судейском совете Республики Узбекистан» (ЗРУ-427)." />
+    <meta name="color-scheme" content="dark light" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>UZ LEGAL — Правовая система по законам о судах и судейском совете</title>
+    <script>
+      // Apply the saved theme and language before the first paint to avoid a flash.
+      (function () {
+        try {
+          var root = document.documentElement;
+          var theme = window.localStorage.getItem("uzlegal-theme");
+          if (theme === "light") {
+            root.classList.remove("dark");
+            root.classList.add("light");
+            root.style.colorScheme = "light";
+          } else if (theme === "dark") {
+            root.style.colorScheme = "dark";
+          }
+          if (window.localStorage.getItem("uzlegal-lang") === "uz") root.lang = "uz";
+        } catch (e) {
+          /* storage is unavailable — keep the defaults */
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

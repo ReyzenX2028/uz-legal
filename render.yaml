@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: uz-legal-api
+    runtime: python
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: python scripts/init_db.py && uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    plan: free
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: UZLEGAL_CORS_ORIGINS
+        sync: false
+      - key: UZLEGAL_FRONTEND_URL
+        sync: false
+      - key: UZLEGAL_DOCS
+        value: "0"
+      - key: PYTHONUNBUFFERED
+        value: "1"
+      - key: PYTHON_VERSION
+        value: "3.12.7"

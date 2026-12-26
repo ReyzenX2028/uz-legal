@@ -1,0 +1,28 @@
+# Secrets / local env
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Node
+node_modules/
+frontend/dist/
+
+# Local database (rebuilt on the server from extracted/)
+sql/*.db
+sql/*.db-wal
+sql/*.db-shm
+
+# Logs / temp
+logs/
+*.log
+
+# Local-only materials (not needed to run the public site)
+backup/
+PROMPT_*.md
