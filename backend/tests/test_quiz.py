@@ -58,7 +58,7 @@ def test_game_overview_does_not_leak_answers(client):
     assert [q["number"] for q in questions] == list(range(1, 31))
     assert len({q["id"] for q in questions}) == 30
     for q in questions:
-        assert set(q) == {"id", "number", "prompt", "topic", "difficulty", "options"}
+        assert set(q) == {"id", "number", "prompt", "topic", "difficulty", "kind", "options"}
         assert q["topic"]
         assert len(q["options"]) == 4
         assert [o["label"] for o in q["options"]] == ["A", "B", "C", "D"]
@@ -304,7 +304,7 @@ def test_start_does_not_leak_answers(client):
     assert data["question_count"] == 5
     assert len(data["questions"]) == 5
     assert len({q["id"] for q in data["questions"]}) == 5
-    allowed = {"id", "prompt", "topic", "difficulty", "question_type", "options"}
+    allowed = {"id", "prompt", "topic", "difficulty", "kind", "question_type", "options"}
     for q in data["questions"]:
         assert set(q) == allowed
         for o in q["options"]:

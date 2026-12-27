@@ -203,6 +203,7 @@ function dialogQuestionFromResult(q: TestQuestionResult): DialogQuestion {
     prompt: q.prompt,
     topic: q.topic,
     difficulty: q.difficulty,
+    kind: q.kind,
     options: q.options.map((o) => ({ id: o.id, label: o.label, text: o.text })),
   };
 }

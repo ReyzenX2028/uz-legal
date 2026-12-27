@@ -207,6 +207,7 @@ export interface GameQuestion {
   prompt: string;
   topic: string;
   difficulty: string;
+  kind: string;
   options: GameOption[];
 }
 
@@ -218,6 +219,7 @@ export interface GameOverview {
 export interface TestCheckResponse {
   question_id: number;
   difficulty: string;
+  kind: string;
   selected_option_id: number | null;
   correct_option_id: number;
   is_correct: boolean | null;
@@ -251,6 +253,7 @@ export interface TestQuestionPublic {
   prompt: string;
   topic?: string;
   difficulty?: string;
+  kind?: string;
   question_type: "single" | "multiple";
   options: TestOptionPublic[];
 }
@@ -279,6 +282,7 @@ export interface TestQuestionResult {
   question_type: "single" | "multiple";
   topic: string;
   difficulty: string;
+  kind: string;
   is_correct: boolean;
   revealed: boolean;
   options: TestOptionResult[];

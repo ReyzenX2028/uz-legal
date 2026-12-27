@@ -62,6 +62,11 @@ def ensure_schema_columns(engine: Engine) -> None:
             conn.execute(
                 text("ALTER TABLE questions ADD COLUMN difficulty VARCHAR(16) DEFAULT 'medium'")
             )
+    if "kind" not in columns:
+        with engine.begin() as conn:
+            conn.execute(
+                text("ALTER TABLE questions ADD COLUMN kind VARCHAR(24) DEFAULT 'standard'")
+            )
 
 
 def get_db() -> Generator[Session, None, None]:

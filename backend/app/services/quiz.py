@@ -112,6 +112,11 @@ def _difficulty_of(question: Question) -> str:
     return level if level in DIFFICULTY_RANK else "medium"
 
 
+def _kind_of(question: Question) -> str:
+    kind = str(getattr(question, "kind", "") or "standard")
+    return kind if kind in ("standard", "find_true", "situation", "comparison") else "standard"
+
+
 def _game_deck(db: Session) -> list[Question]:
     """Build the 30-card session deck ordered easy -> expert.
 
@@ -160,6 +165,7 @@ def game_overview(db: Session) -> dict:
                 "prompt": q.prompt,
                 "topic": q.topic,
                 "difficulty": _difficulty_of(q),
+                "kind": _kind_of(q),
                 "options": [
                     {"id": o.id, "label": _label(idx), "text": o.text}
                     for idx, o in enumerate(q.options)
@@ -190,6 +196,7 @@ def _check_payload(question: Question, selected_id: int | None) -> dict:
     return {
         "question_id": question.id,
         "difficulty": _difficulty_of(question),
+        "kind": _kind_of(question),
         "selected_option_id": selected.id if selected is not None else None,
         "correct_option_id": correct.id,
         "is_correct": is_correct,
@@ -242,6 +249,7 @@ def _result_question(
         "question_type": question.question_type,
         "topic": question.topic,
         "difficulty": _difficulty_of(question),
+        "kind": _kind_of(question),
         "is_correct": is_correct,
         "revealed": revealed,
         "options": [
@@ -452,6 +460,7 @@ def start_test(db: Session, law_id: int, question_count: int) -> dict:
                 "prompt": q.prompt,
                 "topic": q.topic,
                 "difficulty": _difficulty_of(q),
+                "kind": _kind_of(q),
                 "question_type": q.question_type,
                 "options": [{"id": o.id, "text": o.text} for o in q.options],
             }

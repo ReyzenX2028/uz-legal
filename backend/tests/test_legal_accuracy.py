@@ -50,6 +50,36 @@ def test_difficulty_bank_distribution(db_session):
     assert levels == {"easy": 35, "medium": 40, "hard": 40, "expert": 35}
 
 
+def test_kind_distribution(db_session):
+    """Task kinds: 52 standard / 45 find_true / 30 situation / 23 comparison."""
+    from collections import Counter as _Counter
+
+    questions = list(db_session.scalars(select(Question)))
+    kinds = _Counter(q.kind for q in questions)
+    assert kinds == {"standard": 52, "find_true": 45, "situation": 30, "comparison": 23}
+    # "Найди верное утверждение" must occur at every difficulty level.
+    find_true_levels = {q.difficulty for q in questions if q.kind == "find_true"}
+    assert find_true_levels == {"easy", "medium", "hard", "expert"}
+
+
+def test_no_length_cues_in_options(db_session):
+    """The correct option must not stand out by length alone.
+
+    For every question the correct option's word count stays within
+    0.6–1.4x of the mean word count of the three wrong options, so the
+    answer cannot be guessed from length or detail cues.
+    """
+    questions = list(db_session.scalars(select(Question)))
+    for q in questions:
+        options = _options(db_session, q.id)
+        correct = next(o for o in options if o.is_correct)
+        others = [len(o.text.split()) for o in options if not o.is_correct]
+        mean_other = sum(others) / len(others)
+        correct_len = len(correct.text.split())
+        ratio = correct_len / mean_other if mean_other else 1.0
+        assert 0.6 <= ratio <= 1.4, (q.code, round(ratio, 2), [len(o.text.split()) for o in options])
+
+
 def test_questions_have_valid_structure(db_session):
     questions = list(db_session.scalars(select(Question).order_by(Question.id)))
     assert len(questions) == 150

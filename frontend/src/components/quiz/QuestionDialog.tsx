@@ -47,8 +47,16 @@ export interface DialogQuestion {
   prompt: string;
   topic: string;
   difficulty?: string;
+  kind?: string;
   options: GameOption[];
 }
+
+const KIND_KEYS: Record<string, string> = {
+  standard: "quiz.kindStandard",
+  find_true: "quiz.kindFindTrue",
+  situation: "quiz.kindSituation",
+  comparison: "quiz.kindComparison",
+};
 
 interface QuestionDialogProps {
   question: DialogQuestion;
@@ -257,6 +265,11 @@ export function QuestionDialog({
                   </span>
                 );
               })()}
+              {question.kind && KIND_KEYS[question.kind] ? (
+                <span className="badge border border-line bg-surface-2 text-muted">
+                  {t(KIND_KEYS[question.kind])}
+                </span>
+              ) : null}
             </div>
             <h2
               id={titleId}

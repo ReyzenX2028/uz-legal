@@ -89,6 +89,7 @@ def _q(
         "type": "single",
         "topic": topic,
         "difficulty": level,
+        "kind": "standard",
         "prompt": prompt,
         "options": [
             {"text": text, "correct": correct, "feedback": feedback}
@@ -3412,3 +3413,48 @@ QUESTION_SEEDS: dict[str, list[dict]] = {
 }
 
 ALL_QUESTIONS: list[dict] = LAW1_QUESTIONS + LAW2_QUESTIONS
+
+KINDS = ("standard", "find_true", "situation", "comparison")
+
+# Apply the option-length rewrites and kind assignments from option_rewrites.py:
+# "find_true" conversions replace prompt/options wholesale, "option_texts"
+# entries rebalance individual option lengths, and every question gets its
+# final kind (find_true / comparison / situation / standard).
+from .option_rewrites import (  # noqa: E402
+    COMPARISON_CODES,
+    FIND_TRUE_CODES,
+    FIND_TRUE_SUBJECTS,
+    LETTER_SWAPS,
+    OVERRIDES,
+    SITUATION_EXTRA_CODES,
+)
+
+for _seed in ALL_QUESTIONS:
+    _override = OVERRIDES.get(_seed["code"], {})
+    if "prompt" in _override:
+        _seed["prompt"] = _override["prompt"]
+    if "options" in _override:
+        _seed["options"] = [
+            {"text": text, "correct": correct, "feedback": feedback}
+            for text, correct, feedback in _override["options"]
+        ]
+    for _index, _text in _override.get("option_texts", {}).items():
+        _seed["options"][_index]["text"] = _text
+    for _left, _right in LETTER_SWAPS.get(_seed["code"], []):
+        _seed["options"][_left], _seed["options"][_right] = (
+            _seed["options"][_right],
+            _seed["options"][_left],
+        )
+    if _seed["code"] in FIND_TRUE_CODES:
+        _seed["kind"] = "find_true"
+        _subject = FIND_TRUE_SUBJECTS.get(_seed["code"])
+        if _subject:
+            _seed["prompt"] = (
+                f"Какое утверждение о {_subject} точно соответствует законодательству?"
+            )
+    elif _seed["code"] in COMPARISON_CODES:
+        _seed["kind"] = "comparison"
+    elif _seed["topic"] == TOPIC_SITUATION or _seed["code"] in SITUATION_EXTRA_CODES:
+        _seed["kind"] = "situation"
+    else:
+        _seed["kind"] = "standard"
