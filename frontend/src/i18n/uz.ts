@@ -304,15 +304,15 @@ export const uz: Dict = {
         text: "Natijalar brauzerda saqlanadi: o‘yinni sahifani yangilagandan keyin ham davom ettirish mumkin.",
       },
     ],
-    lawsTitle: "Ikki qonun — bankda har biridan 45 ta savol",
+    lawsTitle: "Ikki qonun — bankda har biridan 75 ta savol",
     lawsSubtitle:
       "Savollar normalar mazmunini tekshiradi: vakolatlar, talablar, shartlar va amaliy vaziyatlar. Savol va variantlarda modda raqamlari ko‘rsatilmaydi — ular faqat tahlilda paydo bo‘ladi.",
     law1Title: "Sudlar to‘g‘risida",
     law1Text:
-      "Sud tizimi, sudyalar mustaqilligi, Oliy sud vakolatlari, nomzodlarga talablar va vakolat muddatlari haqida 45 ta savol.",
+      "Sud tizimi, sudyalar mustaqilligi, Oliy sud vakolatlari, nomzodlarga talablar va vakolat muddatlari haqida 75 ta savol.",
     law2Title: "Oliy sudyalar kengashi to‘g‘risida",
     law2Text:
-      "Kengash tarkibi va tamoyillari, vazifalari, ovoz berish tartibi, nomzodlarga talablar va Kengash a’zolari kafolatlari haqida 45 ta savol.",
+      "Kengash tarkibi va tamoyillari, vazifalari, ovoz berish tartibi, nomzodlarga talablar va Kengash a’zolari kafolatlari haqida 75 ta savol.",
     lawOpen: "Qonunni ochish",
     historyTitle: "Topshirishlar tarixi",
     historyEmpty:
